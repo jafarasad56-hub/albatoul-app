@@ -1,0 +1,16 @@
+{
+  "name": "جمعية البتول - المقابلات الفردية",
+  "short_name": "البتول",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#79ca43",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "logo.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

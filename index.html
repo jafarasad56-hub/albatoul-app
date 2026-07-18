@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة المقابلات - جمعية البتول</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#79ca43">
+    <style>
+        :root {
+            --primary-color: #79ca43;
+            --primary-hover: #62a834;
+            --secondary-bg: #f8fafc;
+            --text-dark: #1e293b;
+            --border-color: #cbd5e1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f1f5f9; color: var(--text-dark); padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 800px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .container.login-mode { max-width: 450px; margin-top: 50px; }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; position: relative; }
+        .logo { max-width: 130px; height: auto; margin-bottom: 15px; border-radius: 8px; }
+        .logout-btn { position: absolute; left: 0; top: 10px; background: #ef4444; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; display: none; font-weight: bold; }
+        h1 { color: var(--primary-color); font-size: 24px; margin-bottom: 8px; }
+        .subtitle { color: #64748b; font-size: 14px; }
+        .section-title { background: #e2e8f0; padding: 10px 15px; border-radius: 6px; margin: 25px 0 15px 0; font-size: 16px; color: var(--text-dark); border-right: 5px solid var(--primary-color); }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; }
+        .form-group { display: flex; flex-direction: column; margin-bottom: 15px; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        label { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #475569; }
+        input, select, textarea { padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; background: var(--secondary-bg); outline: none; transition: border 0.2s; }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary-color); background: white; }
+        .password-container { position: relative; display: flex; align-items: center; }
+        .password-container input { width: 100%; padding-left: 40px; }
+        .toggle-password { position: absolute; left: 10px; cursor: pointer; user-select: none; font-size: 18px; }
+        .btn-submit { background: var(--primary-color); color: white; border: none; padding: 12px; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px; transition: background 0.2s; }
+        .btn-submit:hover { background: var(--primary-hover); }
+        .btn-draft { background: #0284c7; color: white; margin-top: 10px; }
+        .btn-draft:hover { background: #0369a1; }
+        .alert-success { background: #dcfce7; color: #15803d; padding: 15px; border-radius: 6px; margin-bottom: 20px; border-right: 5px solid #22c55e; display: none; font-weight: bold; text-align: center; }
+        .disabled-wrapper { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container login-mode" id="mainContainer">
+    <button class="logout-btn" id="logoutBtn" onclick="logout()">تسجيل الخروج</button>
+    <div class="header">
+        <img src="logo.jpeg" alt="شعار جمعية البتول" class="logo" onerror="this.style.display='none'">
+        <h1>جمعية البتول للخدمات الإنسانية</h1>
+        <p class="subtitle" id="portalSubtitle">بوابة تسجيل ودخول المندوبين المعتمدين</p>
+    </div>
+
+    <div id="successAlert" class="alert-success"></div>
+
+    <!-- قسم تسجيل الدخول -->
+    <div id="loginSection">
+        <form id="loginForm">
+            <div class="form-group">
+                <label>البريد الإلكتروني للمندوب</label>
+                <input type="email" id="emailInput" required placeholder="example@albatoul.org">
+            </div>
+            <div class="form-group">
+                <label>كلمة المرور</label>
+                <div class="password-container">
+                    <input type="password" id="passwordInput" required placeholder="••••••••">
+                    <span class="toggle-password" id="eyeIcon" onclick="togglePassword()">👁️</span>
+                </div>
+            </div>
+            <button type="submit" class="btn-submit">تسجيل الدخول للنظام</button>
+        </form>
+    </div>
+
+    <!-- قسم استمارة البيانات المعقّدة -->
+    <div id="formSection" style="display: none;">
+        <form id="koboForm">
+            
+            <div class="section-title">1. معلومات المقابلة والمركز</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>المركز/المستوصف الراعي</label>
+                    <select id="careCenter" required>
+                        <option value="" disabled selected>اختر المركز...</option>
+                        <option value="مركز الحفة">مركز الحفة</option>
+                        <option value="مركز كنسبا">مركز كنسبا</option>
+                        <option value="مركز سلمى">مركز سلمى</option>
+                        <option value="جوال">فريق جوال ميداني</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>تاريخ المقابلة</label>
+                    <input type="date" id="interviewDate" required>
+                </div>
+                <div class="form-group">
+                    <label>اسم جامع البيانات (المندوب)</label>
+                    <input type="text" id="interviewerName" required placeholder="الاسم الكامل">
+                </div>
+            </div>
+
+            <div class="section-title">2. البيانات الشخصية المستهدفة</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>الاسم الثلاثي للمستفيد</label>
+                    <input type="text" id="fullName" required placeholder="الاسم والنسبة">
+                </div>
+                <div class="form-group">
+                    <label>اسم الأم ونسبتها</label>
+                    <input type="text" id="motherName" required>
+                </div>
+                <div class="form-group">
+                    <label>الجنس</label>
+                    <select id="gender" required>
+                        <option value="" disabled selected>اختر...</option>
+                        <option value="ذكر">ذكر</option>
+                        <option value="أنثى">أنثى</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>حالة المستفيد</label>
+                    <select id="beneficiaryStatus" required>
+                        <option value="" disabled selected>اختر...</option>
+                        <option value="مقيم">مقيم (عائد)</option>
+                        <option value="نازح">نازح داخل البلد</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>تاريخ الولادة</label>
+                    <input type="date" id="birthDate" required>
+                </div>
+                <div class="form-group">
+                    <label>الرقم الوطني (الأساسي أو الهوية)</label>
+                    <input type="text" id="nationalId" required maxlength="11" placeholder="11 رقم">
+                </div>
+                <div class="form-group">
+                    <label>رقم دفتر العائلة / صحيفة القيد</label>
+                    <input type="text" id="familyBookNumber" required>
+                </div>
+                <div class="form-group">
+                    <label>الحالة الاجتماعية</label>
+                    <select id="socialStatus" required>
+                        <option value="" disabled selected>اختر...</option>
+                        <option value="متزوج">متزوج/ة</option>
+                        <option value="عازب">عازب/ة</option>
+                        <option value="أرمل">أرمل/ة</option>
+                        <option value="مطلق">مطلق/ة</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="section-title">3. التعليم والمهنة الحالية</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>المستوى التعليمي</label>
+                    <select id="educationLevel" required>
+                        <option value="" disabled selected>اختر التعليم...</option>
+                        <option value="أمي">أمي / لا يقرأ ولا يكتب</option>
+                        <option value="ابتدائي">ابتدائي</option>
+                        <option value="إعدادي">إعدادي</option>
+                        <option value="ثانوي">ثانوي</option>
+                        <option value="جامعي">جامعي فما فوق</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>المهنة الأساسية</label>
+                    <input type="text" id="profession" required placeholder="مثال: مزارع، بناء...">
+                </div>
+                <div class="form-group">
+                    <label>هل يمارس المهنة حالياً؟</label>
+                    <select id="practicingProfession" required>
+                        <option value="نعم">نعم، يمارسها</option>
+                        <option value="لا">لا، عاطل عن العمل</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="section-title">4. التفصيل الجغرافي الدقيق للعنوان الحالي</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>المحافظة</label>
+                    <select id="province" onchange="onProvinceChange()" required>
+                        <option value="" disabled selected>اختر المحافظة...</option>
+                        <option value="اللاذقية">اللاذقية (منطقة الحفة وقراها)</option>
+                        <option value="طرطوس">طرطوس</option>
+                        <option value="دمشق">دمشق</option>
+                        <option value="ريف دمشق">ريف دمشق</option>
+                        <option value="حمص">حمص</option>
+                        <option value="حلب">حلب</option>
+                        <option value="حماة">حماة</option>
+                        <option value="إدلب">إدلب</option>
+                    </select>
+                </div>
+                <div class="form-group disabled-wrapper" id="districtWrapper">
+                    <label>المنطقة</label>
+                    <div id="districtContainer"></div>
+                </div>
+                <div class="form-group disabled-wrapper" id="subDistrictWrapper">
+                    <label>الناحية</label>
+                    <div id="subDistrictContainer"></div>
+                </div>
+                <div class="form-group disabled-wrapper" id="municipalityWrapper">
+                    <label>البلدية</label>
+                    <div id="municipalityContainer"></div>
+                </div>
+                <div class="form-group disabled-wrapper" id="villageWrapper">
+                    <label>القرية / المزرعة</label>
+                    <div id="villageContainer"></div>
+                </div>
+                <div class="form-group">
+                    <label>العنوان التفصيلي السابق (قبل النزوح إن وجد)</label>
+                    <input type="text" id="previousAddress" placeholder="المحافظة - المدينة - القرية">
+                </div>
+                <div class="form-group">
+                    <label>تاريخ الوصول للعنوان الحالي</label>
+                    <input type="date" id="arrivalDate" required>
+                </div>
+                <div class="form-group">
+                    <label>رقم هاتف محمول للتواصل</label>
+                    <input type="tel" id="phoneNumber" required placeholder="09xxxxxxxx">
+                </div>
+                <div class="form-group full-width">
+                    <label>سبب النزوح أو الانتقال الرئيسي</label>
+                    <textarea id="displacementReason" rows="2" placeholder="شرح مقتضب للظروف الاقتصادية أو الأمنية"></textarea>
+                </div>
+            </div>
+
+            <div class="section-title">5. تركيبة الأسرة وأفراد العائلة (العدد والتقصي الصحي)</div>
+            <p style="font-size: 11px; color:#ef4444; margin-bottom:10px;">* يرجى إدخال العدد "0" في حال عدم وجود أفراد ضمن الفئة المستهدفة.</p>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>عدد الأطفال (0-4 سنوات)</label>
+                    <input type="number" id="child_0_4_count" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>عدد حالات الإعاقة (0-4 سنوات)</label>
+                    <input type="number" id="child_0_4_disability" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>عدد الأطفال (5-11 سنة)</label>
+                    <input type="number" id="child_5_11_count" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>عدد حالات الإعاقة (5-11 سنة)</label>
+                    <input type="number" id="child_5_11_disability" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>عدد اليافعين (12-17 سنة)</label>
+                    <input type="number" id="child_12_17_count" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>عدد حالات الإعاقة (12-17 سنة)</label>
+                    <input type="number" id="child_12_17_disability" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>عدد البالغين (18-59 سنة)</label>
+                    <input type="number" id="adult_18_59_count" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>عدد حالات الإعاقة (18-59 سنة)</label>
+                    <input type="number" id="adult_18_59_disability" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>عدد كبار السن (60 سنة فما فوق)</label>
+                    <input type="number" id="elderly_60_count" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>عدد حالات الإعاقة (60 فما فوق)</label>
+                    <input type="number" id="elderly_60_disability" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>صلة قرابة المستجيب برأس الأسرة</label>
+                    <select id="householdHead" required>
+                        <option value="هو نفسه">هو نفسه رأس الأسرة</option>
+                        <option value="زوج/زوجة">زوج / زوجة</option>
+                        <option value="ابن/ابنة">ابن / ابنة</option>
+                        <option value="أخرى">أخرى</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="section-title">6. الوضع المعيشي والاقتصادي الحرج</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>نوع السكن الحالي</label>
+                    <select id="livingCondition" required>
+                        <option value="" disabled selected>اختر السكن...</option>
+                        <option value="ملك">منزل ملك</option>
+                        <option value="إيجار">منزل إيجار</option>
+                        <option value="استضافة">مستضاف بدون مقابل</option>
+                        <option value="مركز إيواء">مركز إيواء / خيمة / عشوائي</option>
+                        <option value="غير صالح">منزل متضرر جزئياً وغير مخدم</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>المصادر الحالية للدخل (الأساسية)</label>
+                    <input type="text" id="incomeSources" required placeholder="مثال: عمل يومي، مساعدات، أقارب...">
+                </div>
+                <div class="form-group">
+                    <label>متوسط الدخل الشهري التقريبي (بالليرة السورية)</label>
+                    <input type="number" id="estimatedIncome" min="0" required placeholder="الدخل بالليرة">
+                </div>
+            </div>
+
+            <div class="section-title">7. استراتيجيات التكيف السلبية المتبعة (حسب متطلبات كابو)</div>
+            <p style="font-size: 11px; color:#64748b; margin-bottom:12px;">خلال الأشهر الثلاثة الماضية، هل اضطرت الأسرة للقيام بأي من الإجراءات التالية لتأمين الاحتياجات؟</p>
+            <div class="form-grid">
+                <div class="form-group"><label>تقليص النفقات لتأمين الاحتياجات الأساسية؟</label><select id="secureNeeds" required><option value="لا">لا لم نضطر</option><option value="نعم">نعم، اضطررنا</option></select></div>
+                <div class="form-group"><label>إخراج الأطفال من المدرسة لتوفير النفقات؟</label><select id="stopSchool" required><option value="لا">لا لم نضطر</option><option value="نعم">نعم، اضطررنا</option></select></div>
+                <div class="form-group"><label>بيع أصول إنتاجية للأسرة (ماشية، أرض، أثاث)؟</label><select id="sellAssets" required><option value="لا">لا لم نضطر</option><option value="نعم">نعم، اضطررنا</option></select></div>
+                <div class="form-group"><label>التسول أو طلب المساعدات من الغرباء؟</label><select id="askMoney" required><option value="لا">لا لم نضطر</option><option value="نعم">نعم، اضطررنا</option></select></div>
+                <div class="form-group"><label>الانتقال إلى سكن أقل تكلفة أو أسوأ حالاً؟</label><select id="movePoorer" required><option value="لا">لا لم نضطر</option><option value="نعم">نعم، اضطررنا</option></select></div>
+                <div class="form-group"><label>إرسال الأطفال (دون 18 سنة) للعمل؟</label><select id="childLabor" required><option value="لا">لا لم نضطر</option><option value="نعم">نعم، اضطررنا</option></select></div>
+                <div class="form-group"><label>إرسال أفراد الأسرة للعمل في أماكن بعيدة وخطرة؟</label><select id="sendWorkFar" required><option value="لا">لا لم نضطر</option><option value="نعم">نعم، اضطررنا</option></select></div>
+                <div class="form-group"><label>ممارسة أنشطة خطرة أو غير قانونية؟</label><select id="dangerousActivities" required><option value="لا">لا لم نضطر</option><option value="نعم">نعم، اضطررنا</option></select></div>
+                <div class="form-group"><label>الاستدانة لعدم القدرة على دفع الإيجار؟</label><select id="stopRentDebt" required><option value="لا">لا لم نضطر</option><option value="نعم">نعم، اضطررنا</option></select></div>
+                <div class="form-group"><label>اقتراض المال أو الشراء بالدين من المحلات لتأمين الطعام؟</label><select id="borrowMoney" required><option value="لا">لا لم نضطر</option><option value="نعم">نعم، اضطررنا</option></select></div>
+                <div class="form-group"><label>تقليل الإنفاق على الرعاية الصحية والأدوية الطبية؟</label><select id="reduceHealthSpending" required><option value="لا">لا لم نضطر</option><option value="نعم">نعم، اضطررنا</option></select></div>
+                <div class="form-group"><label>نقاط الهشاشة الملاحظة من قبل جامع البيانات</label><input type="text" id="vulnerabilityPoints" placeholder="مثال: رب الأسرة امرأة، مرضى مزمنين..."></div>
+            </div>
+
+            <div class="section-title">8. الإحالة والتوصيات المقترحة</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>نوع الخدمة أو الإحالة المطلوبة فوراً</label>
+                    <select id="serviceReferral" onchange="toggleLivelihoodNotes()" required>
+                        <option value="" disabled selected>اختر الخدمة...</option>
+                        <option value="حماية الطفل">حماية الطفل (دعم نفسي، أنشطة)</option>
+                        <option value="عناية طبية">رعاية طبية ومستوصف (أدوية، عمليات)</option>
+                        <option value="سئلة عينية">سلة غذائية أو عينية طارئة</option>
+                        <option value="سبل العيش">سبل العيش (تمكين اقتصادي، مشاريع صغيرة)</option>
+                        <option value="إعاقة">دعم ذوي الإعاقة (أجهزة حركية، سماعات)</option>
+                    </select>
+                </div>
+                <div class="form-group full-width disabled-wrapper" id="livelihoodNotesWrapper">
+                    <label>تفاصيل مقترح مشروع سبل العيش (خاص بقطاع التمكين)</label>
+                    <textarea id="livelihoodProjectDetails" rows="3" placeholder="ما هي المهارة المتوفرة لدى المستفيد والمعدات المقترحة لدعمه؟"></textarea>
+                </div>
+                <div class="form-group full-width">
+                    <label>ملاحظات عامة وهوامش حرة للمقابلة</label>
+                    <textarea id="generalNotes" rows="3" placeholder="أي معلومات هامة إضافية تخدم حالة الأسرة..."></textarea>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit">إرسال ورفع الاستمارة للمركز الرئيسي</button>
+            <button type="button" class="btn-submit btn-draft" onclick="saveAsDraft()">حفظ كمسودة محليّة مؤقتة على الموبايل 💾</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // هيكلية القوائم الجغرافية المنسدلة (ثابتة تماماً ومحفوظة جغرافياً لقرى كنسبا وسلمى)
+    const syrianProvinces = {
+        "دمشق": ["مدينة دمشق"], "ريف دمشق": ["مركز ريف دمشق", "دوما"], "حمص": ["مركز حمص"], "حلب": ["جبل سمعان"], "حماة": ["مركز حماة"], "إدلب": ["مركز إدلب"]
+    };
+
+    const coastalGeography = {
+        "اللاذقية": {
+            "الحفة": {
+                "كنسبا": {
+                    "بلدية مرج الزاوية": ["حدادة", "عين الحور", "مازغلي", "حاكورة تحتاني", "السحاقيل", "ارض الوطى", "الشمير تحتاني", "شير قبوع", "عين الغزال", "قرميل", "مرج الزاوية", "الحمرات", "باشورة", "الكارورة", "العيدو"],
+                    "بلدية دويركة": ["دويركة", "طعوما", "بروما", "المجدل", "آرا", "كفرته", "بلة", "كلين"],
+                    "بلدية عكو": ["عكو", "عرافيت", "أبو ريشة", "بوز الخربة", "بشرفة", "كبانة"],
+                    "بلدية كنسبا": ["كنسبا", "نحشبا", "عين القنطرة", "شلف", "وادي باصور", "تردين", "حردبين"],
+                    "بلدية وطى الخان": ["وطى الخان", "حكرو ومزارعها", "بيت غالية", "سنابروت", "وادي الشيخان", "مزرعة وادي الشيخان", "الغنيمية", "خان زعرور", "العوينات", "خان الجوز", "ساقية الكرت", "الكرت", "جبل النوبه ومزارعها", "سنيا"],
+                    "بلدية كفرية": ["كفرية", "تلا", "بيت الذكرى", "شوفانة", "بيت الشكوحي"]
+                },
+                "صلنفة": {
+                    "بلدية سلمى": ["سلمى", "المريج", "دورين", "الكوم", "مرج خوخة", "الفرز", "الحور", "ترتياح", "كفر دلبة", "مارونية عليو", "دالي بريم", "مغيرية", "مارونية الحور", "مارونية ميرو"]
+                }
+            }
+        },
+        "طرطوس": { "مركز طرطوس": { "مركز طرطوس": { "بلدية طرطوس": ["طرطوس المدينة"] } } }
+    };
+
+    function onProvinceChange() {
+        const province = document.getElementById("province").value;
+        const container = document.getElementById("districtContainer");
+        resetAndHide(["districtWrapper", "subDistrictWrapper", "municipalityWrapper", "villageWrapper"]);
+
+        if (coastalGeography[province]) {
+            let html = `<select id="district" onchange="onCoastalDistrictChange()" required><option value="" disabled selected>اختر المنطقة...</option>`;
+            Object.keys(coastalGeography[province]).forEach(d => { html += `<option value="${d}">${d}</option>`; });
+            html += `</select>`;
+            container.innerHTML = html;
+        } else if (syrianProvinces[province]) {
+            let html = `<select id="district" onchange="onManualDistrictChange()" required><option value="" disabled selected>اختر المنطقة...</option>`;
+            syrianProvinces[province].forEach(d => { html += `<option value="${d}">${d}</option>`; });
+            html += `</select>`;
+            container.innerHTML = html;
+        }
+        document.getElementById("districtWrapper").style.display = "block";
+    }
+
+    function onCoastalDistrictChange() {
+        const province = document.getElementById("province").value;
+        const district = document.getElementById("district").value;
+        const container = document.getElementById("subDistrictContainer");
+        resetAndHide(["subDistrictWrapper", "municipalityWrapper", "villageWrapper"]);
+
+        let html = `<select id="sub_district" onchange="onCoastalSubDistrictChange()" required><option value="" disabled selected>اختر الناحية...</option>`;
+        Object.keys(coastalGeography[province][district]).forEach(s => { html += `<option value="${s}">${s}</option>`; });
+        html += `</select>`;
+        container.innerHTML = html;
+        document.getElementById("subDistrictWrapper").style.display = "block";
+    }
+
+    function onCoastalSubDistrictChange() {
+        const province = document.getElementById("province").value;
+        const district = document.getElementById("district").value;
+        const subDistrict = document.getElementById("sub_district").value;
+        const container = document.getElementById("municipalityContainer");
+        resetAndHide(["municipalityWrapper", "villageWrapper"]);
+
+        let html = `<select id="municipality" onchange="onCoastalMunicipalityChange()" required><option value="" disabled selected>اختر البلدية...</option>`;
+        const municipalities = coastalGeography[province][district][subDistrict];
+        Object.keys(municipalities).forEach(m => { html += `<option value="${m}">${m}</option>`; });
+        html += `</select>`;
+        container.innerHTML = html;
+        document.getElementById("municipalityWrapper").style.display = "block";
+    }
+
+    function onCoastalMunicipalityChange() {
+        const province = document.getElementById("province").value;
+        const district = document.getElementById("district").value;
+        const subDistrict = document.getElementById("sub_district").value;
+        const municipality = document.getElementById("municipality").value;
+        const container = document.getElementById("villageContainer");
+        resetAndHide(["villageWrapper"]);
+
+        let html = `<select id="village" required><option value="" disabled selected>اختر القرية...</option>`;
+        const villages = coastalGeography[province][district][subDistrict][municipality];
+        villages.forEach(v => { html += `<option value="${v}">${v}</option>`; });
+        html += `</select>`;
+        container.innerHTML = html;
+        document.getElementById("villageWrapper").style.display = "block";
+    }
+
+    function onManualDistrictChange() {
+        resetAndHide(["subDistrictWrapper", "municipalityWrapper", "villageWrapper"]);
+        document.getElementById("subDistrictContainer").innerHTML = `<input type="text" id="sub_district" required placeholder="الناحية يدوياً">`;
+        document.getElementById("municipalityContainer").innerHTML = `<input type="text" id="municipality" required placeholder="البلدية يدوياً">`;
+        document.getElementById("villageContainer").innerHTML = `<input type="text" id="village" required placeholder="القرية يدوياً">`;
+        document.getElementById("subDistrictWrapper").style.display = "block";
+        document.getElementById("municipalityWrapper").style.display = "block";
+        document.getElementById("villageWrapper").style.display = "block";
+    }
+
+    function resetAndHide(ids) {
+        ids.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = "none"; });
+    }
+
+    function toggleLivelihoodNotes() {
+        const referral = document.getElementById("serviceReferral").value;
+        const wrapper = document.getElementById("livelihoodNotesWrapper");
+        if (referral === "سبل العيش") {
+            wrapper.style.display = "block";
+        } else {
+            wrapper.style.display = "none";
+        }
+    }
+
+    function togglePassword() {
+        const passwordInput = document.getElementById("passwordInput");
+        const eyeIcon = document.getElementById("eyeIcon");
+        if (passwordInput.type === "password") {
+            passwordInput.type = "text"; eyeIcon.textContent = "🙈";
+        } else {
+            passwordInput.type = "password"; eyeIcon.textContent = "👁️";
+        }
+    }
+
+    // نظام تسجيل الدخول (يتيح الدخول أوفلاين إذا كان المندوب قد دخل سابقاً)
+    document.getElementById("loginForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+        const email = document.getElementById("emailInput").value;
+        const password = document.getElementById("passwordInput").value;
+
+        // إذا كان أوفلاين تماماً، نمنحه صلاحية تجريبية مؤقتة للحفاظ على سير العمل الميداني
+        if (!navigator.onLine) {
+            enterApplication();
+            alert("⚠️ تعمل الآن في نمط دون اتصال بالإنترنت (Offline Mode).");
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            if (response.ok) {
+                enterApplication();
+            } else {
+                alert("البريد الإلكتروني أو كلمة المرور غير صحيحة!");
+            }
+        } catch (error) { 
+            // حماية في حال ضعف أو انقطاع مفاجئ بالشبكة أثناء الضغط
+            enterApplication();
+        }
+    });
+
+    function enterApplication() {
+        document.getElementById("loginSection").style.display = "none";
+        document.getElementById("formSection").style.display = "block";
+        document.getElementById("logoutBtn").style.display = "block";
+        document.getElementById("mainContainer").classList.remove("login-mode");
+        document.getElementById("portalSubtitle").textContent = "📋 نموذج المقابلات الفردية واستمارة جمع المعلومات";
+        document.getElementById("loginForm").reset();
+        // محاولة رفع أي استمارات مخزنة مسبقاً بمجرد الدخول
+        if (navigator.onLine) uploadStoredDrafts(); 
+    }
+
+    function logout() {
+        document.getElementById("formSection").style.display = "none";
+        document.getElementById("logoutBtn").style.display = "none";
+        document.getElementById("loginSection").style.display = "block";
+        document.getElementById("mainContainer").classList.add("login-mode");
+        document.getElementById("portalSubtitle").textContent = "بوابة تسجيل ودخول المندوبين المعتمدين";
+        resetAndHide(["districtWrapper", "subDistrictWrapper", "municipalityWrapper", "villageWrapper"]);
+        document.getElementById("koboForm").reset();
+    }
+
+    // دالة حفظ كمسودة يدوية في ذاكرة الموبايل
+    function saveAsDraft() {
+        const draftData = getFormData();
+        let currentDrafts = JSON.parse(localStorage.getItem("kobo_manual_drafts")) || [];
+        currentDrafts.push(draftData);
+        localStorage.setItem("kobo_manual_drafts", JSON.stringify(currentDrafts));
+        alert("✓ تم حفظ المقابلة كمسودة محلية مؤقتاً على جهازك الحالي بنجاح.");
+    }
+
+    // تجميع الحقول من النموذج
+    function getFormData() {
+        return {
+            care_center: document.getElementById("careCenter").value,
+            full_name: document.getElementById("fullName").value,
+            mother_name: document.getElementById("motherName").value,
+            gender: document.getElementById("gender").value,
+            beneficiary_status: document.getElementById("beneficiaryStatus").value,
+            birth_date: document.getElementById("birthDate").value,
+            national_id: document.getElementById("nationalId").value,
+            family_book_number: document.getElementById("familyBookNumber").value,
+            social_status: document.getElementById("socialStatus").value,
+            education_level: document.getElementById("educationLevel").value,
+            profession: document.getElementById("profession").value,
+            practicing_profession: document.getElementById("practicingProfession").value,
+            province: document.getElementById("province").value,
+            district: document.getElementById("district") ? document.getElementById("district").value : "",
+            sub_district: document.getElementById("sub_district") ? document.getElementById("sub_district").value : "",
+            municipality: document.getElementById("municipality") ? document.getElementById("municipality").value : "",
+            village: document.getElementById("village") ? document.getElementById("village").value : "",
+            previous_address: document.getElementById("previousAddress").value,
+            arrival_date: document.getElementById("arrivalDate").value,
+            phone_number: document.getElementById("phoneNumber").value,
+            displacement_reason: document.getElementById("displacementReason").value,
+            child_0_4_count: parseInt(document.getElementById("child_0_4_count").value) || 0,
+            child_0_4_disability: parseInt(document.getElementById("child_0_4_disability").value) || 0,
+            child_5_11_count: parseInt(document.getElementById("child_5_11_count").value) || 0,
+            child_5_11_disability: parseInt(document.getElementById("child_5_11_disability").value) || 0,
+            child_12_17_count: parseInt(document.getElementById("child_12_17_count").value) || 0,
+            child_12_17_disability: parseInt(document.getElementById("child_12_17_disability").value) || 0,
+            adult_18_59_count: parseInt(document.getElementById("adult_18_59_count").value) || 0,
+            adult_18_59_disability: parseInt(document.getElementById("adult_18_59_disability").value) || 0,
+            elderly_60_count: parseInt(document.getElementById("elderly_60_count").value) || 0,
+            elderly_60_disability: parseInt(document.getElementById("elderly_60_disability").value) || 0,
+            household_head: document.getElementById("householdHead").value,
+            living_condition: document.getElementById("livingCondition").value,
+            income_sources: document.getElementById("incomeSources").value,
+            estimated_income: parseFloat(document.getElementById("estimatedIncome").value) || 0,
+            secure_needs: document.getElementById("secureNeeds").value,
+            stop_school: document.getElementById("stopSchool").value,
+            sell_assets: document.getElementById("sellAssets").value,
+            ask_money: document.getElementById("askMoney").value,
+            move_poorer: document.getElementById("movePoorer").value,
+            child_labor: document.getElementById("childLabor").value,
+            send_work_far: document.getElementById("sendWorkFar").value,
+            dangerous_activities: document.getElementById("dangerousActivities").value,
+            stop_rent_debt: document.getElementById("stopRentDebt").value,
+            borrow_money: document.getElementById("borrowMoney").value,
+            reduce_health_spending: document.getElementById("reduceHealthSpending").value,
+            vulnerability_points: document.getElementById("vulnerabilityPoints").value,
+            service_referral: document.getElementById("serviceReferral").value,
+            livelihood_project_details: document.getElementById("livelihoodProjectDetails").value,
+            general_notes: document.getElementById("generalNotes").value,
+            interview_date: document.getElementById("interviewDate").value,
+            interviewer_name: document.getElementById("interviewerName").value
+        };
+    }
+
+    // زر الإرسال النهائي المطور للعمل الذكي (أنترنت / أوفلاين)
+    document.getElementById("koboForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+        const payload = getFormData();
+
+        if (navigator.onLine) {
+            // متصل بالإنترنت: إرسال مباشر
+            const success = await sendToServer(payload);
+            if (success) {
+                showSuccessMessage("تم إرسال وحفظ المقابلة في السيرفر بنجاح! ✓");
+            }
+        } else {
+            // غير متصل بالإنترنت: حفظ تلقائي في الهاتف لحين عودة الشبكة
+            let offlineQueue = JSON.parse(localStorage.getItem("kobo_offline_queue")) || [];
+            offlineQueue.push(payload);
+            localStorage.setItem("kobo_offline_queue", JSON.stringify(offlineQueue));
+            
+            showSuccessMessage("⚠️ تم حفظ الاستمارة محلياً على الهاتف بنجاح (لا يوجد إنترنت). سيتم رفعها تلقائياً عند توفر الشبكة.");
+        }
+    });
+
+    // دالة الإرسال البرمجي للسيرفر
+    async function sendToServer(data) {
+        try {
+            const response = await fetch('/api/families', {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            return response.ok;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    // تنظيف الواجهة بعد الإرسال الناجح
+    function showSuccessMessage(msg) {
+        const alertBox = document.getElementById("successAlert");
+        alertBox.innerText = msg;
+        alertBox.style.display = "block";
+        document.getElementById("koboForm").reset();
+        resetAndHide(["districtWrapper", "subDistrictWrapper", "municipalityWrapper", "villageWrapper"]);
+        document.getElementById("livelihoodNotesWrapper").style.display = "none";
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => { alertBox.style.display = "none"; }, 5000);
+    }
+
+    // نظام المزامنة الذكي والمراقبة التلقائية لعودة الإنترنت
+    async function uploadStoredDrafts() {
+        let offlineQueue = JSON.parse(localStorage.getItem("kobo_offline_queue")) || [];
+        if (offlineQueue.length === 0) return;
+
+        console.log(`جاري إرسال ${offlineQueue.length} استمارات معلقة تم حفظها أوفلاين...`);
+        let activeQueue = [...offlineQueue];
+        
+        for (let i = 0; i < activeQueue.length; i++) {
+            const success = await sendToServer(activeQueue[i]);
+            if (success) {
+                // إزالتها من القائمة بعد نجاح الرفع
+                offlineQueue.shift();
+                localStorage.setItem("kobo_offline_queue", JSON.stringify(offlineQueue));
+            } else {
+                // توقف في حال حدوث خلل بالسيرفر للاحتفاظ بالباقي
+                break; 
+            }
+        }
+    }
+
+    // استشعار عودة شبكة الإنترنت تلقائياً أثناء العمل بالميدان
+    window.addEventListener('online', () => {
+        uploadStoredDrafts();
+    });
+
+    // تشغيل الـ Service Worker للعمل أوفلاين
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js')
+        .then(() => console.log('✓ نظام التشغيل دون اتصال جاهز ومثبت في المتصفح'));
+    }
+</script>
+</body>
+</html>
